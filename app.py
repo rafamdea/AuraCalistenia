@@ -2641,7 +2641,7 @@ def render_coach_dashboard(applications: list[dict], storage_status: dict) -> st
             '    <div class="admin-collapsible-content coach-dashboard">',
             "      <div class=\"coach-dashboard-head\">",
             '        <a class="btn glass ghost small" href="/admin/export/json">⬇ Descargar todos los JSON en ZIP</a>',
-        '        <form class="admin-inline-form" action="/admin/plan/backups/clear" method="post" onsubmit="return confirm(\'¿Borrar las copias internas de planes de todos los alumnos? El plan actual de cada alumno no se toca.\')">',
+        '        <form class="admin-inline-form" action="/admin/plan/backups/clear" method="post">',
         '          <button class="btn glass ghost small" type="submit">🗑 Borrar copias internas</button>',
         "        </form>",
             '        <form class="admin-inline-form" action="/admin/smtp/test" method="post">',
