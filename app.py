@@ -173,9 +173,9 @@ BACKGROUND_TASKS: set[threading.Thread] = set()
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PLAN_BLOCK_TYPES = {"superset", "emom", "unbroken"}
 try:
-    JSON_CACHE_TTL_SECONDS = max(float(os.environ.get("AURA_CACHE_TTL_SECONDS", "15")), 0.0)
+    JSON_CACHE_TTL_SECONDS = max(float(os.environ.get("AURA_CACHE_TTL_SECONDS", "60")), 0.0)
 except ValueError:
-    JSON_CACHE_TTL_SECONDS = 15.0
+    JSON_CACHE_TTL_SECONDS = 60.0
 try:
     STORAGE_STATUS_CACHE_TTL_SECONDS = max(
         float(os.environ.get("AURA_STORAGE_STATUS_TTL_SECONDS", "30")),
@@ -2641,6 +2641,9 @@ def render_coach_dashboard(applications: list[dict], storage_status: dict) -> st
             '    <div class="admin-collapsible-content coach-dashboard">',
             "      <div class=\"coach-dashboard-head\">",
             '        <a class="btn glass ghost small" href="/admin/export/json">⬇ Descargar todos los JSON en ZIP</a>',
+        '        <form class="admin-inline-form" action="/admin/plan/backups/clear" method="post" onsubmit="return confirm(\'¿Borrar las copias internas de planes de todos los alumnos? El plan actual de cada alumno no se toca.\')">',
+        '          <button class="btn glass ghost small" type="submit">🗑 Borrar copias internas</button>',
+        "        </form>",
             '        <form class="admin-inline-form" action="/admin/smtp/test" method="post">',
             '          <button class="btn glass ghost small" type="submit">Probar SMTP</button>',
             "        </form>",
@@ -6546,6 +6549,10 @@ class AuraHandler(SimpleHTTPRequestHandler):
             self.handle_plan_import_file()
             return
 
+        if path == "/admin/plan/backups/clear":
+            self.handle_plan_backups_clear()
+            return
+
         if path == "/admin/import/harbiz":
             self.handle_harbiz_import()
             return
@@ -7299,6 +7306,18 @@ class AuraHandler(SimpleHTTPRequestHandler):
         save_json(APPLICATIONS_PATH, applications)
         plan_param = urllib.parse.quote(username)
         self.redirect(f"/admin?admin_section=portal&status=training_file_imported&plan_user={plan_param}#plan")
+
+    def handle_plan_backups_clear(self) -> None:
+        applications = load_applications()
+        cleared = 0
+        for app in applications:
+            backups = app.get("plan_backups")
+            if isinstance(backups, list) and backups:
+                cleared += len(backups)
+                app["plan_backups"] = []
+        if cleared:
+            save_json(APPLICATIONS_PATH, applications)
+        self.admin_redirect(f"plan_backups_cleared_{cleared}")
 
     def handle_plan_update(self) -> None:
         data, _ = parse_post_data(self)
